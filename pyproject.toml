@@ -1,0 +1,33 @@
+[project]
+name = "privacy-fl-healthcare"
+version = "0.1.0"
+
+[tool.flwr]
+package = "."
+
+[[tool.flwr.federations]]
+name = "healthcare-demo"
+superlink = "localhost:9091"  # SuperLink will run here
+
+[[tool.flwr.federations.healthcare-demo.nodes]]
+name = "client1"
+type = "supernode"
+client-app = "client.app:app"
+api-address = "localhost:9092"  # First SuperNode
+
+[[tool.flwr.federations.healthcare-demo.nodes]]
+name = "client2"
+type = "supernode"
+client-app = "client.app:app"
+api-address = "localhost:9093"  # Second SuperNode
+
+# You can add more clients (client3, client4) here by defining more nodes
+# [[tool.flwr.federations.healthcare-demo.nodes]]
+# name = "client3"
+# ...
+
+[[tool.flwr.simulations]]
+name = "local-deployment"
+federation = "healthcare-demo"
+server-app = "server.app:app"
+num-supernodes = 2  # Must match the number of nodes defined above

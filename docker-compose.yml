@@ -1,0 +1,76 @@
+version: '3.8'
+
+services:
+  superlink:
+    image: ghcr.io/flower-ai/superlink:stable
+    command: --insecure
+    ports:
+      - "9091:9091"  # SuperLink main port
+      - "9092:9092"  # Client API (client1)
+      - "9093:9093"  # Client API (client2)
+    networks:
+      - fl-network
+
+  client1:
+    build:
+      context: ./client
+    environment:
+      - SMPC_SHARED_SECRET=healthcare-secret-key
+    volumes:
+      - ./data:/app/data  # Mount data directory
+    depends_on:
+      - superlink
+    command: >
+      flower-supernode --insecure
+      --superlink=superlink:9091
+      --clientappio-api-address=0.0.0.0:9092
+    networks:
+      - fl-network
+
+  client2:
+    build:
+      context: ./client
+    environment:
+      - SMPC_SHARED_SECRET=healthcare-secret-key
+    volumes:
+      - ./data:/app/data  # Mount data directory
+    depends_on:
+      - superlink
+    command: >
+      flower-supernode --insecure
+      --superlink=superlink:9091
+      --clientappio-api-address=0.0.0.0:9093
+    networks:
+      - fl-network
+
+  server:
+    build:
+      context: ./server
+    depends_on:
+      - superlink
+      - client1
+      - client2
+    command: >
+      flower-server-app server.app:app
+      --superlink=superlink:9091
+      --insecure
+    networks:
+      - fl-network
+
+  dashboard:
+    build:
+      context: ./dashboard
+    ports:
+      - "8501:8501"  # Streamlit default port
+    volumes:
+      - ./metrics:/app/metrics  # For the dashboard to read metrics
+      - ./data:/app/data        # For the dashboard to show sample data
+    depends_on:
+      - server
+    command: streamlit run app.py --server.port=8501 --server.address=0.0.0.0
+    networks:
+      - fl-network
+
+networks:
+  fl-network:
+    driver: bridge
